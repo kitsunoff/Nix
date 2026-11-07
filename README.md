@@ -26,7 +26,7 @@ modules/
 ├── features/                      # Reusable feature modules
 │   ├── nix-settings.nix           # Nix daemon & substituters
 │   ├── workstation.nix            # System packages & shell config
-│   ├── ai-assistants.nix          # OpenCode, Claude Code, Qwen Code
+│   ├── ai-assistants.nix          # Claude Code, Qwen Code
 │   └── git.nix                    # Git & GitHub CLI
 ├── darwin/                        # macOS-specific modules
 │   ├── defaults.nix               # macOS system defaults
@@ -82,4 +82,3 @@ The file is auto-imported -- no manual imports needed.
 - [import-tree](https://github.com/vic/import-tree)
 - [treefmt-nix](https://github.com/numtide/treefmt-nix)
 - [mcp-servers-nix](https://github.com/natsukium/mcp-servers-nix)
-- [opencode](https://github.com/sst/opencode)

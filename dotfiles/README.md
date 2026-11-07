@@ -1,12 +1,11 @@
 # AI Tools Configuration
 
-Configuration for AI coding assistants: OpenCode, Claude Code, Qwen Code.
+Configuration for AI coding assistants: Claude Code, Qwen Code.
 
 ## Structure
 
 ```
 dotfiles/
-├── agents/              # OpenCode agents (or shared)
 ├── agents-claude/       # Claude Code agents
 ├── agents-qwen/         # Qwen Code agents
 └── README.md
@@ -14,7 +13,6 @@ dotfiles/
 
 ## Supported Tools
 
-- **OpenCode** → `~/.config/opencode/agents/`
 - **Claude Code** → `~/.claude/agents/`
 - **Qwen Code** → `~/.qwen/agents/`
 
@@ -37,7 +35,7 @@ echo "Your prompt content" > dotfiles/prompts/my-prompt.md
 ### Add an agent
 
 ```bash
-echo "Agent configuration" > dotfiles/agents/my-agent.md
+echo "Agent configuration" > dotfiles/agents-claude/my-agent.md
 ```
 
 After adding files, run rebuild or files become available automatically (via symlinks).
@@ -49,37 +47,3 @@ After adding files, run rebuild or files become available automatically (via sym
 ✓ Automatic deployment
 ✓ Works on both macOS and NixOS
 
-## OpenCode Configuration
-
-OpenCode configuration is dynamically generated from Nix options in your system config.
-
-### Current Configuration
-
-```nix
-programs.opencode = {
-  enable = true;
-  plugins = [
-    "opencode-alibaba-qwen3-auth"  # Qwen OAuth plugin (2,000 free requests/day)
-  ];
-  defaultModel = "alibaba/coder-model";
-};
-```
-
-### Adding Plugins
-
-Edit your system configuration (e.g., `darwin/MacBook-Pro-Maxim/default.nix`):
-
-```nix
-programs.opencode.plugins = [
-  "opencode-alibaba-qwen3-auth"
-  "your-other-plugin"
-];
-```
-
-Then run `darwin-rebuild switch` to apply changes.
-
-### Configuration File Location
-
-Generated at: `~/.config/opencode/opencode.json`
-
-The file is automatically created/updated on system rebuild.

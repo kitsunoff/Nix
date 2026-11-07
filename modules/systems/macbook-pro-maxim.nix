@@ -68,11 +68,6 @@
           };
         };
       };
-
-      programs.aiCodeAssistants.opencode = {
-        plugins = [ "opencode-alibaba-qwen3-auth" ];
-        defaultModel = "alibaba/coder-model";
-      };
     };
   };
 }

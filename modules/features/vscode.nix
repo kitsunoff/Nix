@@ -57,7 +57,6 @@
             nimsaem.nimvscode
             redhat.ansible
             redhat.vscode-yaml
-            sst-dev.opencode
             vue.volar
           ];
         };
