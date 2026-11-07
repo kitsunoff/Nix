@@ -34,7 +34,40 @@
     ];
 
     homeConfig = {
-      programs.cliProxyApi.enable = true;
+      # Expose only sol/terra/luna/astra and sonnet/opus 5.5; context from the upstream catalog
+      programs.cliProxyApi = {
+        enable = true;
+        excludedModels = {
+          codex = [
+            "gpt-image-*"
+            "*chat*"
+            "gpt-5*"
+            "codex-*"
+            "gpt-6-sol"
+          ];
+          claude = [
+            "claude-3*"
+            "*-4-*"
+            "*-4"
+            "claude-fable-*"
+            "claude-haiku-*"
+            "claude-sonnet-5"
+            "claude-opus-5"
+          ];
+        };
+        contextLengths = {
+          codex = {
+            "gpt-6.1-sol" = 272000;
+            "gpt-6.1-terra" = 500000;
+            "gpt-6-luna" = 272000;
+            "gpt-6-astra" = 272000;
+          };
+          claude = {
+            "claude-sonnet-5-5" = 1000000;
+            "claude-opus-5-5" = 1000000;
+          };
+        };
+      };
 
       programs.aiCodeAssistants.opencode = {
         plugins = [ "opencode-alibaba-qwen3-auth" ];

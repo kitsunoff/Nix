@@ -25,7 +25,17 @@
           disable-control-panel = true;
         };
         access.api-keys = cfg.apiKeys;
-        oauth.auth-dir = cfg.authDir;
+        oauth = {
+          auth-dir = cfg.authDir;
+          excluded-models = cfg.excludedModels;
+          settings = lib.mapAttrs (
+            _channel: models:
+            lib.mapAttrsToList (name: length: {
+              inherit name;
+              max-context-length = length;
+            }) models
+          ) cfg.contextLengths;
+        };
       };
 
       wrapped = pkgs.symlinkJoin {
@@ -34,6 +44,63 @@
         nativeBuildInputs = [ pkgs.makeWrapper ];
         postBuild = ''
           wrapProgram $out/bin/cli-proxy-api --add-flags "-config ${configFile}"
+        '';
+      };
+
+      baseUrl = "http://${if cfg.host == "" then "127.0.0.1" else cfg.host}:${toString cfg.port}";
+
+      # Claude Code routed through the proxy; `claude` itself comes from PATH
+      claudeProxy = pkgs.writeShellApplication {
+        name = "claude-proxy";
+        runtimeInputs = with pkgs; [
+          curl
+          jq
+          fzf
+        ];
+        text = ''
+          base_url="${baseUrl}"
+          api_key="${lib.head cfg.apiKeys}"
+
+          model=""
+          if [[ $# -gt 0 && "$1" != -* ]]; then
+            model="$1"
+            shift
+          fi
+
+          if [[ -z "$model" ]]; then
+            if ! models=$(curl --silent --fail --max-time 5 \
+              --header "Authorization: Bearer $api_key" \
+              "$base_url/v1/models" | jq --raw-output '.data[].id' | sort); then
+              echo "claude-proxy: cli-proxy-api is not reachable at $base_url" >&2
+              exit 1
+            fi
+            if [[ -z "$models" ]]; then
+              echo "claude-proxy: proxy returned no models, check credentials in ${cfg.authDir}" >&2
+              exit 1
+            fi
+            model=$(fzf --prompt "model> " --height 40% --reverse <<<"$models")
+          fi
+
+          export ANTHROPIC_BASE_URL="$base_url"
+          export ANTHROPIC_AUTH_TOKEN="$api_key"
+          export ANTHROPIC_MODEL="$model"
+          export ANTHROPIC_DEFAULT_OPUS_MODEL="$model"
+          export ANTHROPIC_DEFAULT_SONNET_MODEL="$model"
+          export ANTHROPIC_DEFAULT_HAIKU_MODEL="$model"
+
+          # Claude Code knows claude-* windows itself; other ids need an explicit size
+          declare -A context_lengths=(
+          ${lib.concatStringsSep "\n" (
+            lib.mapAttrsToList (name: length: "  [${lib.escapeShellArg name}]=${toString length}") (
+              lib.foldl' (acc: models: acc // models) { } (lib.attrValues cfg.contextLengths)
+            )
+          )}
+          )
+          if [[ "$model" != claude-* && -n "''${context_lengths[$model]:-}" ]]; then
+            export CLAUDE_CODE_MAX_CONTEXT_TOKENS="''${context_lengths[$model]}"
+          fi
+
+          exec claude "$@"
         '';
       };
     in
@@ -69,10 +136,41 @@
           default = "~/.cli-proxy-api";
           description = "Directory with OAuth credential files.";
         };
+
+        excludedModels = lib.mkOption {
+          type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+          default = { };
+          example = {
+            codex = [ "gpt-image-*" ];
+          };
+          description = ''
+            Models hidden per OAuth channel (claude, codex, ...).
+            Supports prefix*, *suffix and *substring* wildcards; there is no allowlist upstream.
+          '';
+        };
+
+        contextLengths = lib.mkOption {
+          type = lib.types.attrsOf (lib.types.attrsOf lib.types.ints.positive);
+          default = { };
+          example = {
+            codex."gpt-6.1-sol" = 272000;
+          };
+          description = "Context window advertised per OAuth channel and model.";
+        };
       };
 
       config = lib.mkIf cfg.enable {
-        home.packages = [ wrapped ];
+        assertions = [
+          {
+            assertion = cfg.apiKeys != [ ];
+            message = "programs.cliProxyApi.apiKeys must contain at least one key";
+          }
+        ];
+
+        home.packages = [
+          wrapped
+          claudeProxy
+        ];
       };
     };
 }
