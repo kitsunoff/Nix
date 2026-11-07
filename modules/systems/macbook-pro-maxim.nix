@@ -34,7 +34,7 @@
     ];
 
     homeConfig = {
-      # Expose only sol/terra/luna/astra and sonnet/opus 5.5; context from the upstream catalog
+      # Expose only sol/terra/luna/astra and sonnet/opus 5.5; context from model docs
       programs.cliProxyApi = {
         enable = true;
         excludedModels = {
@@ -57,9 +57,9 @@
         };
         contextLengths = {
           codex = {
-            "gpt-6.1-sol" = 272000;
-            "gpt-6.1-terra" = 500000;
-            "gpt-6-luna" = 272000;
+            "gpt-6.1-sol" = 1050000;
+            "gpt-6.1-terra" = 1000000;
+            "gpt-6-luna" = 1000000;
             "gpt-6-astra" = 272000;
           };
           claude = {
