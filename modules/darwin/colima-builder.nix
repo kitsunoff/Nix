@@ -79,12 +79,14 @@
         nix.buildMachines = [{
           hostName = "colima-nix-builder";
           sshUser = "root";
-          sshKey = cfg.sshKey;
           protocol = "ssh-ng";
-          systems = cfg.systems;
-          maxJobs = cfg.maxJobs;
-          speedFactor = cfg.speedFactor;
-          supportedFeatures = cfg.supportedFeatures;
+          inherit (cfg)
+            sshKey
+            systems
+            maxJobs
+            speedFactor
+            supportedFeatures
+            ;
         }];
 
         # SSH config for the builder with the custom port
@@ -138,7 +140,9 @@
 
               if profile_exists; then
                 log "Starting existing profile..."
-                colima start --profile "$PROFILE"
+                # Pass the port again: a profile created without it gets a
+                # random SSH port, while nix.buildMachines expects SSH_PORT.
+                colima start --profile "$PROFILE" --ssh-port "$SSH_PORT"
               else
                 log "Creating new Colima VM with Rosetta 2..."
                 colima start \
@@ -283,7 +287,7 @@ EOF
 
           (pkgs.writeShellScriptBin "colima-builder-start" ''
             export PATH="${pkgs.colima}/bin:$PATH"
-            colima start --profile "${cfg.profile}" 2>/dev/null || true
+            colima start --profile "${cfg.profile}" --ssh-port ${toString cfg.sshPort} 2>/dev/null || true
           '')
 
           (pkgs.writeShellScriptBin "colima-builder-stop" ''
