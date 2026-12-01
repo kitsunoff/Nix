@@ -96,6 +96,9 @@ let
         }
       ) validHosts;
 
+      # Boot loaders run on the x86_64 machines, whatever runs the server.
+      inherit (import nixpkgs { system = "x86_64-linux"; }) ipxe;
+
       discoveryImage = (import nixpkgs { inherit (discoveryCfg) system; }).nixos {
         imports = [ ./discovery.nix ];
       };
@@ -259,8 +262,8 @@ let
         trap cleanup EXIT INT TERM
 
         # dnsmasq drops privileges before reading TFTP files.
-        cp ${./ipxe/undionly.kpxe} "$TFTP_ROOT/undionly.kpxe"
-        cp ${./ipxe/ipxe.efi} "$TFTP_ROOT/ipxe.efi"
+        cp ${ipxe}/undionly.kpxe "$TFTP_ROOT/undionly.kpxe"
+        cp ${ipxe}/ipxe.efi "$TFTP_ROOT/ipxe.efi"
         cat > "$TFTP_ROOT/boot.ipxe" <<EOF
         #!ipxe
         isset \''${ip} || dhcp
