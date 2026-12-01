@@ -233,14 +233,21 @@ let
           exit 1
         fi
 
-        mkdir -p "$STATE_DIR"
-        TFTP_ROOT=$(mktemp -d)
-        HTTP_PID=""
-        DNSMASQ_PID=""
         SUDO=""
         if [[ $EUID -ne 0 ]]; then
           SUDO="sudo"
+          # Ask for the password now: a prompt from the background dnsmasq
+          # below would be lost in the output and dnsmasq would never start.
+          echo "dnsmasq needs root for DHCP/TFTP ports."
+          sudo --validate
         fi
+
+        mkdir -p "$STATE_DIR"
+        # Not $TMPDIR: on macOS its parents are private and dnsmasq reads
+        # TFTP files after dropping privileges.
+        TFTP_ROOT=$(mktemp -d /tmp/pxe-tftp.XXXXXX)
+        HTTP_PID=""
+        DNSMASQ_PID=""
 
         cleanup() {
           trap - EXIT INT TERM
@@ -285,7 +292,7 @@ let
           --menu-template ${menuFile} &
         HTTP_PID=$!
 
-        $SUDO dnsmasq \
+        $SUDO ${lib.getExe pkgs.dnsmasq} \
           --no-daemon \
           --port=0 \
           --interface="$INTERFACE" \
@@ -305,6 +312,16 @@ let
           --tftp-root="$TFTP_ROOT" \
           --log-dhcp &
         DNSMASQ_PID=$!
+
+        sleep 2
+        if ! kill -0 "$HTTP_PID" 2>/dev/null; then
+          echo "ERROR: HTTP server exited; is port $HTTP_PORT in use?" >&2
+          exit 1
+        fi
+        if ! $SUDO kill -0 "$DNSMASQ_PID" 2>/dev/null; then
+          echo "ERROR: dnsmasq exited, see its output above" >&2
+          exit 1
+        fi
 
         echo "PXE server is running. Press Ctrl+C to stop."
         wait -n "$HTTP_PID" "$DNSMASQ_PID"
