@@ -129,6 +129,8 @@ in
         {
           sops = {
             defaultSopsFile = ../../secrets/agent.yaml;
+            # Built from the Mac: Go under Rosetta crashes, cross-compile instead
+            crossBuildFrom = "aarch64-linux";
             age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
             secrets = {
               deepseek-api-key = { };
