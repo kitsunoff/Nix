@@ -12,4 +12,5 @@ in
   claude-statusline = pkgs.callPackage ./claude-statusline.nix { inherit ccusage; };
   openspec = pkgs.callPackage ./openspec.nix { };
   teamclaude = pkgs.callPackage ./teamclaude.nix { };
+  deepseek-harness = pkgs.callPackage ./deepseek-harness.nix { };
 }
