@@ -1,0 +1,10 @@
+# Admin key: ~/Library/Application Support/sops/age/keys.txt on the Mac.
+# Host keys are added after the first install:
+#   ssh-keyscan -t ed25519 <host> | nix run nixpkgs#ssh-to-age
+keys:
+  - &admin age1yl3ega2eqwekj0zdyrt6ld42zh05au6wm2ls39kc0kum0ykvtyfs6tljmm
+creation_rules:
+  - path_regex: ^secrets/agent\.yaml$
+    key_groups:
+      - age:
+          - *admin
