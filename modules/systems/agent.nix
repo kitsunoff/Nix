@@ -172,6 +172,10 @@ let
           };
         };
 
+        # The agent may run sudo; dsh is reachable from the internet behind
+        # basic auth and its own token, so this is root for whoever passes them
+        users.users.${config.services.deepseekHarness.user}.extraGroups = [ "wheel" ];
+
         services.cloudflaredTunnel = {
           enable = true;
           environmentFile = config.sops.templates."cloudflared.env".path;
