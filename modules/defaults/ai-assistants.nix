@@ -12,12 +12,6 @@
         context7.enable = lib.mkDefault true;
         nixos.enable = lib.mkDefault true;
 
-        opencode = {
-          enable = lib.mkDefault true;
-          agentsPath = lib.mkDefault ../../dotfiles/agents;
-          skillsPath = lib.mkDefault ../../dotfiles/skills;
-        };
-
         claudeCode = {
           enable = lib.mkDefault true;
           agentsPath = lib.mkDefault ../../dotfiles/agents-claude;

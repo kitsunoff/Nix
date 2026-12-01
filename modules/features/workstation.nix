@@ -10,7 +10,6 @@
         fzf
         go
         jq
-        opencode
         openspec
         qwen-code
         teamclaude
@@ -28,7 +27,6 @@
         fzf
         go
         jq
-        opencode
         openspec
         qwen-code
         teamclaude

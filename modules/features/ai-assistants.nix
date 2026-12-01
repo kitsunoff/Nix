@@ -1,5 +1,4 @@
 # Unified AI assistants configuration
-# Combines ai-code-assistants.nix + opencode.nix functionality
 { ... }:
 {
   # Export as official home-manager module
@@ -13,24 +12,6 @@
     with lib;
     let
       cfg = config.programs.aiCodeAssistants;
-
-      # Simple helper to create agents attrset from directory
-      mkAgentsFromDir =
-        agentsPath:
-        if agentsPath == null then
-          { }
-        else
-          let
-            agentFiles = builtins.readDir agentsPath;
-            agentsAttrset = lib.mapAttrs' (
-              name: _type:
-              let
-                agentName = lib.removeSuffix ".md" name;
-              in
-              lib.nameValuePair agentName (agentsPath + "/${name}")
-            ) (lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".md" name) agentFiles);
-          in
-          agentsAttrset;
 
       # Built-in MCP servers (auto-configured when enabled)
       builtinMcpServers =
@@ -75,21 +56,6 @@
           }
           // (optionalAttrs (srv.env != { }) {
             inherit (srv) env;
-          })
-        ) servers;
-
-      # Convert MCP server config to OpenCode format
-      mkOpenCodeMcpConfig =
-        servers:
-        lib.mapAttrs (
-          _name: srv:
-          {
-            type = "local";
-            command = [ srv.command ] ++ srv.args;
-            enabled = true;
-          }
-          // (optionalAttrs (srv.env != { }) {
-            environment = srv.env;
           })
         ) servers;
 
@@ -191,46 +157,6 @@
               };
             }
           '';
-        };
-
-        # ========== OpenCode ==========
-        opencode = {
-          enable = mkEnableOption "OpenCode";
-
-          agentsPath = mkOption {
-            type = types.nullOr types.path;
-            default = null;
-            description = "Path to OpenCode agents directory";
-          };
-
-          plugins = mkOption {
-            type = types.listOf types.str;
-            default = [ ];
-            description = "List of OpenCode plugins";
-          };
-
-          defaultModel = mkOption {
-            type = types.nullOr types.str;
-            default = null;
-            description = "Default model for OpenCode";
-          };
-
-          extraConfig = mkOption {
-            type = types.attrs;
-            default = { };
-            description = "Extra configuration for OpenCode";
-          };
-
-          skillsPath = mkOption {
-            type = types.nullOr types.path;
-            default = null;
-            description = ''
-              Path to directory containing native OpenCode skills.
-              Each subdirectory should contain a SKILL.md file with YAML frontmatter.
-              Skills will be symlinked to ~/.opencode/skill/
-            '';
-            example = literalExpression "./dotfiles/skills";
-          };
         };
 
         # ========== Claude Code ==========
@@ -353,27 +279,6 @@
       };
 
       config = mkIf cfg.enable {
-        # ========== OpenCode Configuration ==========
-        programs.opencode = mkIf cfg.opencode.enable {
-          enable = true;
-          agents = mkAgentsFromDir cfg.opencode.agentsPath;
-          settings = mkMerge [
-            {
-              "$schema" = "https://opencode.ai/config.json";
-            }
-            (mkIf (cfg.opencode.plugins != [ ]) {
-              plugin = cfg.opencode.plugins;
-            })
-            (mkIf (cfg.opencode.defaultModel != null) {
-              model = cfg.opencode.defaultModel;
-            })
-            (mkIf (enabledMcpServers != { }) {
-              mcp = mkOpenCodeMcpConfig enabledMcpServers;
-            })
-            cfg.opencode.extraConfig
-          ];
-        };
-
         # ========== Home Configuration ==========
         home = {
           # Packages
@@ -383,20 +288,6 @@
 
           # Files
           file = mkMerge [
-            # ----- OpenCode native skills (symlink to ~/.opencode/skill/) -----
-            (mkIf (cfg.opencode.enable && cfg.opencode.skillsPath != null) (
-              let
-                skillDirs = builtins.readDir cfg.opencode.skillsPath;
-                skills = lib.filterAttrs (_name: type: type == "directory") skillDirs;
-              in
-              lib.mapAttrs' (
-                skillName: _type:
-                lib.nameValuePair ".opencode/skill/${skillName}" {
-                  source = cfg.opencode.skillsPath + "/${skillName}";
-                  recursive = true;
-                }
-              ) skills
-            ))
 
             # ----- Claude Code settings (~/.claude/settings.json) -----
             (mkIf (cfg.claudeCode.enable && claudeSettingsContent != { }) {

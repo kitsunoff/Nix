@@ -17,7 +17,7 @@
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
-    # MCP servers for AI assistants (Claude Code, OpenCode, Qwen Code)
+    # MCP servers for AI assistants (Claude Code, Qwen Code)
     mcp-servers-nix.url = "github:natsukium/mcp-servers-nix";
     mcp-servers-nix.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -27,10 +27,6 @@
 
     git-hooks.url = "github:cachix/git-hooks.nix";
     git-hooks.inputs.nixpkgs.follows = "nixpkgs";
-
-    # OpenCode - terminal-based AI assistant (official upstream)
-    opencode.url = "github:sst/opencode/dev";
-    opencode.inputs.nixpkgs.follows = "nixpkgs";
 
     # VS Code marketplace extensions as Nix packages
     nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";

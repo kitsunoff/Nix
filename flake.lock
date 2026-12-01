@@ -191,27 +191,6 @@
         "type": "github"
       }
     },
-    "opencode": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1771533289,
-        "narHash": "sha256-g5AN4E6BqaMqfUCKgJAOud+J7y5feWxFQt+lAEPXHvM=",
-        "owner": "sst",
-        "repo": "opencode",
-        "rev": "40a939f5f0897c9bd22153a0269cfaeb178d84ff",
-        "type": "github"
-      },
-      "original": {
-        "owner": "sst",
-        "ref": "dev",
-        "repo": "opencode",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -222,7 +201,6 @@
         "nix-darwin": "nix-darwin",
         "nix-vscode-extensions": "nix-vscode-extensions",
         "nixpkgs": "nixpkgs",
-        "opencode": "opencode",
         "treefmt-nix": "treefmt-nix"
       }
     },
