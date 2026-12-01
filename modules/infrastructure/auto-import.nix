@@ -1,6 +1,11 @@
 # Auto-import flake-parts module
 # Provides DSL for declarative host configurations via attrsets
-{ lib, config, inputs, ... }:
+{
+  lib,
+  config,
+  inputs,
+  ...
+}:
 let
   # Collected modules as lists
   collectedDarwinModules = lib.attrValues config.flake.darwinModules;
@@ -8,7 +13,7 @@ let
   collectedNixosModules = lib.attrValues (config.flake.nixosModules or { });
 
   # Common overlays for all systems
-  mkOverlays = system: [
+  overlays = [
     config.flake.overlays.rocksdb-fix
     inputs.mcp-servers-nix.overlays.default
     inputs.nix-vscode-extensions.overlays.default
@@ -16,15 +21,18 @@ let
   ];
 
   # Build darwin configuration from host attrset
-  buildDarwinHost = name: cfg:
+  buildDarwinHost =
+    name: cfg:
     let
       hostname = if cfg.hostname != null then cfg.hostname else name;
-      system = cfg.system;
-      user = cfg.user;
+      inherit (cfg)
+        system
+        user
+        editor
+        extraModules
+        homeConfig
+        ;
       email = if cfg.email != null then cfg.email else "${user}@${hostname}.local";
-      editor = cfg.editor;
-      extraModules = cfg.extraModules;
-      homeConfig = cfg.homeConfig;
     in
     inputs.nix-darwin.lib.darwinSystem {
       inherit system;
@@ -36,7 +44,7 @@ let
             nixpkgs = {
               hostPlatform = system;
               config.allowUnfree = true;
-              overlays = mkOverlays system;
+              inherit overlays;
             };
           }
           inputs.home-manager.darwinModules.home-manager
@@ -66,15 +74,16 @@ let
                   stateVersion = "24.11";
                 };
 
-                programs.git.settings.user = {
-                  name = user;
-                  inherit email;
+                programs = {
+                  git.settings.user = {
+                    name = user;
+                    inherit email;
+                  };
+                  gh.settings.editor = editor;
+                  home-manager.enable = true;
                 };
-
-                programs.gh.settings.editor = editor;
-
-                programs.home-manager.enable = true;
-              } // homeConfig;
+              }
+              // homeConfig;
             };
           }
         ]
@@ -82,22 +91,33 @@ let
     };
 
   # Build standalone home-manager configuration from host attrset
-  buildHomeHost = name: cfg:
+  buildHomeHost =
+    name: cfg:
     let
       parts = lib.splitString "@" name;
-      user = cfg.user;
-      host = if cfg.host != null then cfg.host else (if builtins.length parts > 1 then builtins.elemAt parts 1 else null);
-      system = cfg.system;
-      email = if cfg.email != null then cfg.email else "${user}@${if host != null then host else "localhost"}.local";
-      editor = cfg.editor;
-      extraModules = cfg.extraModules;
-      homeConfig = cfg.homeConfig;
+      inherit (cfg)
+        user
+        system
+        editor
+        extraModules
+        homeConfig
+        ;
+      host =
+        if cfg.host != null then
+          cfg.host
+        else
+          (if builtins.length parts > 1 then builtins.elemAt parts 1 else null);
+      email =
+        if cfg.email != null then
+          cfg.email
+        else
+          "${user}@${if host != null then host else "localhost"}.local";
     in
     inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = import inputs.nixpkgs {
         inherit system;
         config.allowUnfree = true;
-        overlays = mkOverlays system;
+        inherit overlays;
       };
 
       extraSpecialArgs = { inherit inputs; };
@@ -109,27 +129,89 @@ let
             home = {
               username = user;
               homeDirectory = lib.mkForce (
-                if system == "aarch64-darwin" || system == "x86_64-darwin"
-                then "/Users/${user}"
-                else "/home/${user}"
+                if system == "aarch64-darwin" || system == "x86_64-darwin" then
+                  "/Users/${user}"
+                else
+                  "/home/${user}"
               );
               stateVersion = "24.11";
             };
 
-            programs.git.settings.user = {
-              name = user;
-              inherit email;
+            programs = {
+              git.settings.user = {
+                name = user;
+                inherit email;
+              };
+              gh.settings.editor = editor;
+              home-manager.enable = true;
             };
 
-            programs.gh.settings.editor = editor;
-
             nixpkgs.config.allowUnfree = true;
-            programs.home-manager.enable = true;
           }
           homeConfig
         ]
         ++ extraModules;
     };
+
+  # Build NixOS configuration from host attrset
+  buildNixosHost =
+    name: cfg:
+    inputs.nixpkgs.lib.nixosSystem {
+      specialArgs = { inherit inputs; };
+      modules =
+        collectedNixosModules
+        ++ [
+          inputs.disko.nixosModules.disko
+          inputs.sops-nix.nixosModules.sops
+          {
+            nixpkgs = {
+              hostPlatform = cfg.system;
+              config.allowUnfree = true;
+              inherit overlays;
+            };
+
+            networking.hostName = if cfg.hostname != null then cfg.hostname else name;
+
+            users.users.${cfg.user} = {
+              isNormalUser = true;
+              extraGroups = [ "wheel" ];
+              openssh.authorizedKeys.keys = cfg.sshKeys;
+            };
+            users.users.root.openssh.authorizedKeys.keys = cfg.sshKeys;
+          }
+        ]
+        ++ cfg.extraModules;
+    };
+
+  # NixOS host option type
+  nixosHostOptions = {
+    options = {
+      user = lib.mkOption {
+        type = lib.types.str;
+        description = "Primary user name (member of wheel)";
+      };
+      hostname = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Hostname (defaults to attrset key)";
+      };
+      system = lib.mkOption {
+        type = lib.types.str;
+        default = "x86_64-linux";
+        description = "System architecture";
+      };
+      sshKeys = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "SSH public keys for the primary user and root";
+      };
+      extraModules = lib.mkOption {
+        type = lib.types.listOf lib.types.raw;
+        default = [ ];
+        description = "Extra NixOS modules to include";
+      };
+    };
+  };
 
   # Darwin host option type
   darwinHostOptions = {
@@ -225,10 +307,17 @@ in
       default = { };
       description = "Standalone home-manager configurations as attrsets";
     };
+
+    nixosHosts = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.submodule nixosHostOptions);
+      default = { };
+      description = "NixOS host configurations as attrsets";
+    };
   };
 
   config.flake = {
     darwinConfigurations = lib.mapAttrs buildDarwinHost config.flake.darwinHosts;
     homeConfigurations = lib.mapAttrs buildHomeHost config.flake.homeHosts;
+    nixosConfigurations = lib.mapAttrs buildNixosHost config.flake.nixosHosts;
   };
 }
