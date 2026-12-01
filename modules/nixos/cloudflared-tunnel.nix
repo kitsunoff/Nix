@@ -1,6 +1,6 @@
-# Cloudflare tunnel authenticated by a tunnel token.
-# Public hostnames and their origins are configured in the Cloudflare
-# dashboard; the host only needs the token (TUNNEL_TOKEN=...).
+# Cloudflare tunnel authenticated by a tunnel token (TUNNEL_TOKEN=...).
+# A dashboard-managed tunnel gets its routes from Cloudflare; a tunnel created
+# with the cloudflared CLI needs its origin set here with `url`.
 _: {
   flake.nixosModules.cloudflared-tunnel =
     {
@@ -20,6 +20,13 @@ _: {
           type = lib.types.path;
           description = "File containing TUNNEL_TOKEN=<token>";
         };
+
+        url = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          example = "http://localhost:80";
+          description = "Origin for every request of a CLI-created tunnel; null uses dashboard routes";
+        };
       };
 
       config = lib.mkIf cfg.enable {
@@ -31,7 +38,18 @@ _: {
           serviceConfig = {
             DynamicUser = true;
             EnvironmentFile = cfg.environmentFile;
-            ExecStart = "${lib.getExe pkgs.cloudflared} tunnel --no-autoupdate run";
+            ExecStart = lib.escapeShellArgs (
+              [
+                (lib.getExe pkgs.cloudflared)
+                "tunnel"
+                "--no-autoupdate"
+                "run"
+              ]
+              ++ lib.optionals (cfg.url != null) [
+                "--url"
+                cfg.url
+              ]
+            );
             Restart = "on-failure";
             RestartSec = 10;
           };

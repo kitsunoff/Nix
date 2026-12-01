@@ -175,6 +175,8 @@ let
         services.cloudflaredTunnel = {
           enable = true;
           environmentFile = config.sops.templates."cloudflared.env".path;
+          # Tunnel created with `cloudflared tunnel create agent`
+          url = "http://localhost:80";
         };
 
         environment.systemPackages = with pkgs; [
