@@ -8,6 +8,7 @@ Multi-platform system configuration for macOS (nix-darwin) and Linux (home-manag
 |------|----------|------|
 | `MacBook-Pro-Maxim` | aarch64-darwin | nix-darwin + home-manager |
 | `deck@steamdeck` | x86_64-linux | standalone home-manager |
+| `agent` | x86_64-linux | NixOS (installed over PXE) |
 
 ## Architecture
 
@@ -28,13 +29,19 @@ modules/
 │   ├── workstation.nix            # System packages & shell config
 │   ├── ai-assistants.nix          # Claude Code, Qwen Code
 │   └── git.nix                    # Git & GitHub CLI
+├── nixos/                         # NixOS service modules
+│   ├── deepseek-harness.nix       # DeepSeek Harness web UI + nginx basic auth
+│   └── cloudflared-tunnel.nix     # Token-based Cloudflare tunnel
 ├── darwin/                        # macOS-specific modules
 │   ├── defaults.nix               # macOS system defaults
 │   ├── homebrew.nix               # Homebrew casks & formulae
 │   └── linux-builder.nix          # Linux VM builder for cross-compilation
 └── systems/                       # Host declarations
     ├── macbook-pro-maxim.nix      # MacBook Pro config
-    └── steamdeck-deck.nix         # Steam Deck config
+    ├── steamdeck-deck.nix         # Steam Deck config
+    └── agent.nix                  # NixOS agent host (GMKtec M5 PLUS)
+lib/pxe/                           # mkPxeServer + flake-parts module (flakeModules.pxe)
+secrets/                           # sops-encrypted secrets (.sops.yaml at the root)
 dotfiles/                          # Agent prompts & skills for AI assistants
 pkgs/                              # Custom packages
 treefmt.nix                        # Code formatting config
@@ -50,6 +57,29 @@ darwin-rebuild switch --flake .#MacBook-Pro-Maxim
 
 # Linux / Steam Deck (home-manager only)
 home-manager switch --flake .#deck@steamdeck
+
+# NixOS host over SSH
+nixos-rebuild switch --flake .#agent --target-host root@192.168.2.10 --build-host root@192.168.2.10
+```
+
+### Install a NixOS host over the network
+
+Hosts listed in `pxe.hosts` are installed automatically when they boot from
+the network; unknown machines boot a discovery image that reports their
+hardware to `~/.local/state/pxe-server/pxe-server/discovered/`.
+
+```bash
+nix run .#pxe-server -- --interface en0
+```
+
+### Secrets
+
+Secrets are encrypted with [sops](https://github.com/getsops/sops) for the
+admin age key (`~/Library/Application Support/sops/age/keys.txt`) and each
+host's SSH host key.
+
+```bash
+nix run nixpkgs#sops -- secrets/agent.yaml
 ```
 
 ### Update dependencies
@@ -68,8 +98,8 @@ nix flake check   # git-hooks, build checks
 ## Adding a new host
 
 1. Create `modules/systems/<hostname>.nix` as a flake-parts module
-2. Define `flake.darwinConfigurations` or `flake.homeConfigurations` using modules from `config.flake.darwinModules` / `config.flake.homeModules`
-3. Run `darwin-rebuild switch` or `home-manager switch`
+2. Define the host with `flake.darwinHosts`, `flake.homeHosts` or `flake.nixosHosts`
+3. Run `darwin-rebuild switch`, `home-manager switch` or `nixos-rebuild switch`
 
 The file is auto-imported -- no manual imports needed.
 
