@@ -64,6 +64,7 @@ _: {
             git
             ripgrep
             curl
+            pnpm
           ];
           description = "Tools available to the agent";
         };

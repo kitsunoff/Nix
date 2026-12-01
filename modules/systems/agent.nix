@@ -182,6 +182,7 @@ let
         environment.systemPackages = with pkgs; [
           claude-code
           codex
+          pnpm
           git
           tmux
           htop
