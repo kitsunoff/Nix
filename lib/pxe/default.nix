@@ -263,9 +263,12 @@ let
         cp ${./ipxe/ipxe.efi} "$TFTP_ROOT/ipxe.efi"
         cat > "$TFTP_ROOT/boot.ipxe" <<EOF
         #!ipxe
-        dhcp
+        isset \''${ip} || dhcp
         chain http://$SERVER_IP:$HTTP_PORT/menu.ipxe?mac=\''${netX/mac}
         EOF
+        # Stock iPXE builds fetch autoexec.ipxe before their own DHCP round;
+        # serving the same script skips a second proxy DHCP exchange.
+        cp "$TFTP_ROOT/boot.ipxe" "$TFTP_ROOT/autoexec.ipxe"
         chmod 755 "$TFTP_ROOT"
         chmod 644 "$TFTP_ROOT"/*
 
