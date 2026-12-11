@@ -97,14 +97,21 @@ _: {
           wantedBy = [ "multi-user.target" ];
           wants = [ "network-online.target" ];
           after = [ "network-online.target" ];
-          path = cfg.extraPackages;
+          # systemd does not load the NixOS login shell's PATH. Keep wrappers
+          # first, while preserving explicitly provisioned agent tools.
+          path = [ "/run/wrappers" ] ++ cfg.extraPackages ++ [ "/run/current-system/sw" ];
           environment = {
             HOME = "/home/${cfg.user}";
             DSH_HOME = "/home/${cfg.user}/.dsh";
+            # DSH's workspace-write sandbox already permits /tmp, not ~/.cache.
+            XDG_CACHE_HOME = "/tmp/deepseek-harness-cache";
             npm_config_update_notifier = "false";
           };
           serviceConfig = {
             User = cfg.user;
+            # Keep the temporary cache private to this service and remove it
+            # when the unit stops. The per-command DSH sandbox is unchanged.
+            PrivateTmp = true;
             WorkingDirectory = "/home/${cfg.user}/workspace";
             # Optional so the service still starts before secrets are deployed
             EnvironmentFile = lib.mkIf (cfg.environmentFile != null) "-${cfg.environmentFile}";
