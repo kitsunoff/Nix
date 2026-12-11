@@ -175,6 +175,18 @@ let
         # The agent may run sudo; dsh is reachable from the internet behind
         # basic auth and its own token, so this is root for whoever passes them
         users.users.${config.services.deepseekHarness.user}.extraGroups = [ "wheel" ];
+        # Without a password: the service has no TTY to type one into
+        security.sudo.extraRules = [
+          {
+            users = [ config.services.deepseekHarness.user ];
+            commands = [
+              {
+                command = "ALL";
+                options = [ "NOPASSWD" ];
+              }
+            ];
+          }
+        ];
 
         services.cloudflaredTunnel = {
           enable = true;
