@@ -196,6 +196,30 @@ let
 
       }
     )
+
+    # Headless game and Wine testing from the harness: Proton, steam-run,
+    # gamescope. Rendering uses /dev/dri/renderD128 (world rw), so the
+    # agent user needs no video group.
+    (
+      { config, lib, ... }:
+      {
+        hardware.graphics = {
+          enable = true;
+          # 32-bit OpenGL for Counter-Strike Nexon and 32-bit Wine prefixes
+          enable32Bit = true;
+        };
+
+        # Brings steam-run with the full FHS environment; unfree is allowed
+        # globally in auto-import.nix
+        programs.steam.enable = true;
+        programs.gamescope.enable = true;
+        # Plain Linux binaries (GE-Proton, umu) outside the FHS environment
+        programs.nix-ld.enable = true;
+
+        # `nix` for the harness, after the module's PATH entries
+        systemd.services.deepseek-harness.path = lib.mkAfter [ config.nix.package ];
+      }
+    )
   ];
 in
 {
