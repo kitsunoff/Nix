@@ -18,6 +18,21 @@ Create or modify Nix modules following project patterns.
 }
 ```
 
+**NixOS module** (system-level, Linux):
+
+```nix
+# modules/nixos/<name>.nix
+_:
+{
+  flake.nixosModules.<name> = { config, lib, pkgs, ... }: {
+    options.services.<name>.enable = lib.mkEnableOption "...";
+    config = lib.mkIf config.services.<name>.enable { };
+  };
+}
+```
+
+NixOS modules are imported into every NixOS host, so guard config with `lib.mkIf`.
+
 **Home module** (user-level):
 
 ```nix
@@ -81,6 +96,28 @@ Create or modify host configurations.
 }
 ```
 
+### NixOS Host
+
+```nix
+# modules/systems/<hostname>.nix
+{ config, ... }:
+{
+  flake.nixosHosts."<hostname>" = {
+    user = "<username>";           # Required, member of wheel
+    sshKeys = [ "<public key>" ];  # For the user and root
+    extraModules = [
+      # Hardware, disko layout, network, sops secrets, services
+    ];
+  };
+
+  # Optional: install over PXE with `nix run .#pxe-server`
+  pxe.hosts."<hostname>" = {
+    mac = "<mac>";
+    configuration = config.flake.nixosConfigurations."<hostname>";
+  };
+}
+```
+
 ### Home-Manager Host (standalone)
 
 ```nix
@@ -101,7 +138,7 @@ Create or modify host configurations.
 
 ### Key Points
 
-- All `darwinModules` and `homeModules` auto-imported
+- All `darwinModules`, `homeModules` and `nixosModules` auto-imported
 - Override defaults in `homeConfig`
 - Use `extraModules` for system-level additions
 - Hostname parsed from attrset key

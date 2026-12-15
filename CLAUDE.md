@@ -30,9 +30,10 @@ statix check .
 modules/
 ├── infrastructure/     # Flake-parts modules (overlays, dev-tools, auto-import)
 ├── darwin/             # nix-darwin modules (system-level)
+├── nixos/              # NixOS modules (system-level)
 ├── features/           # home-manager modules (user-level)
 ├── defaults/           # Personal default values (mkDefault)
-└── systems/            # Host definitions (darwinHosts, homeHosts)
+└── systems/            # Host definitions (darwinHosts, homeHosts, nixosHosts)
 ```
 
 ### Module Types
@@ -41,13 +42,14 @@ modules/
 | --- | --- | --- |
 | `infrastructure/` | flake-parts | Flake infrastructure, overlays, helpers |
 | `darwin/` | `flake.darwinModules` | macOS system config (brew, defaults) |
+| `nixos/` | `flake.nixosModules` | NixOS services (deepseek-harness, cloudflared) |
 | `features/` | `flake.homeModules` | User programs (ai-assistants, git) |
 | `defaults/` | `flake.homeModules` | Personal defaults for features |
-| `systems/` | `flake.darwinHosts` / `flake.homeHosts` | Host definitions |
+| `systems/` | `flake.darwinHosts` / `flake.homeHosts` / `flake.nixosHosts` | Host definitions |
 
 ## Host DSL
 
-Hosts are defined as pure attrsets via `flake.darwinHosts` and `flake.homeHosts`:
+Hosts are defined as pure attrsets via `flake.darwinHosts`, `flake.homeHosts` and `flake.nixosHosts`:
 
 ```nix
 # Darwin host (macOS)
@@ -73,12 +75,29 @@ flake.homeHosts."user@server" = {
 };
 ```
 
-All `flake.darwinModules` and `flake.homeModules` are auto-imported into hosts.
+```nix
+# NixOS host (disko and sops-nix modules are always included)
+flake.nixosHosts."agent" = {
+  user = "username";           # Required, member of wheel
+  # hostname = "agent";        # Optional, defaults to attrset key
+  # system = "x86_64-linux";   # Optional, default
+  sshKeys = [ "ssh-ed25519 ..." ];  # For the user and root
+  extraModules = [ ];          # Hardware, disko layout, network, services
+};
+
+# Install it over PXE (see lib/pxe)
+pxe.hosts.agent = {
+  mac = "aa:bb:cc:dd:ee:ff";
+  configuration = config.flake.nixosConfigurations.agent;
+};
+```
+
+All `flake.darwinModules`, `flake.homeModules` and `flake.nixosModules` are auto-imported into hosts of their kind.
 
 ## Adding New Host
 
 1. Create `modules/systems/<hostname>.nix`
-2. Define host via `flake.darwinHosts` or `flake.homeHosts`
+2. Define host via `flake.darwinHosts`, `flake.homeHosts` or `flake.nixosHosts`
 3. Build: `darwin-rebuild build --flake .`
 
 Minimal darwin host:
