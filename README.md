@@ -30,7 +30,7 @@ modules/
 │   ├── ai-assistants.nix          # Claude Code, Qwen Code
 │   └── git.nix                    # Git & GitHub CLI
 ├── nixos/                         # NixOS service modules
-│   ├── deepseek-harness.nix       # DeepSeek Harness web UI + nginx basic auth
+│   ├── deepseek-harness.nix       # DeepSeek Harness web UI + optional nginx proxy
 │   └── cloudflared-tunnel.nix     # Token-based Cloudflare tunnel
 ├── darwin/                        # macOS-specific modules
 │   ├── defaults.nix               # macOS system defaults
@@ -61,6 +61,11 @@ home-manager switch --flake .#deck@steamdeck
 # NixOS host over SSH
 nixos-rebuild switch --flake .#agent --target-host root@192.168.2.10 --build-host root@192.168.2.10
 ```
+
+On `agent`, DeepSeek Harness handles authentication; nginx does not prompt for
+a separate password. After applying the configuration, a request without a
+DSH token or session should still receive `401` from DSH, without nginx's
+`WWW-Authenticate: Basic` header.
 
 ### Install a NixOS host over the network
 
