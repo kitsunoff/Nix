@@ -12,11 +12,11 @@
 
 stdenv.mkDerivation rec {
   pname = "nodejs-official";
-  version = "24.14.0";
+  version = "24.24.0";
 
   src = fetchurl {
     url = "https://nodejs.org/dist/v${version}/node-v${version}-linux-x64.tar.xz";
-    hash = "sha256-Qc15u3h3yBYFqeaOxMkVR3dPRqQMZ6F+NNcXnvEXKd8=";
+    hash = "sha256-4Y9iXFkJZ3OgjqvIieQam0SiZUeMo602RBtm+CFt3hc=";
   };
 
   nativeBuildInputs = [ autoPatchelfHook ];

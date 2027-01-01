@@ -1,6 +1,6 @@
 # DeepSeek Harness (dsh) - agent harness with a web UI
 # https://github.com/deepseek-ai/deepseek-harness
-# The npm package ships no lockfile for its 91 dependencies, so it runs
+# The npm package ships no lockfile for its dependencies, so it runs
 # through npx at a pinned version, like vibe-kanban. It needs the official
 # Node.js build (see nodejs-official.nix).
 {
@@ -12,7 +12,7 @@
 
 stdenv.mkDerivation rec {
   pname = "deepseek-harness";
-  version = "0.2.2-rc.5";
+  version = "0.3.0-rc.4";
 
   dontUnpack = true;
 
