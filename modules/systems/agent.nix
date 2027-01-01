@@ -1,5 +1,5 @@
 # Agent - GMKtec M5 PLUS (Ryzen 7 5825U, 32 GB, 1 TB NVMe)
-# DeepSeek Harness behind nginx basic auth, published through a Cloudflare
+# DeepSeek Harness handles authentication behind nginx and a Cloudflare
 # tunnel at dsh.parasha.cloud; Claude Code and Codex for interactive use.
 # Installed over PXE: nix run .#pxe-server -- --interface <iface>
 # The PXE installer puts agent-bootstrap on the disk (hardware, disk,
@@ -139,7 +139,6 @@ let
           secrets = {
             deepseek-api-key = { };
             cloudflared-token = { };
-            nginx-basic-auth.owner = config.services.nginx.user;
           };
           templates = {
             "deepseek-harness.env".content = ''
@@ -168,12 +167,11 @@ let
           nginx = {
             enable = true;
             serverName = domain;
-            basicAuthFile = config.sops.secrets.nginx-basic-auth.path;
           };
         };
 
-        # The agent may run sudo; dsh is reachable from the internet behind
-        # basic auth and its own token, so this is root for whoever passes them
+        # The agent may run sudo; anyone with a valid dsh token can use it,
+        # so treat that token as a root credential for this host.
         users.users.${config.services.deepseekHarness.user}.extraGroups = [ "wheel" ];
         # Without a password: the service has no TTY to type one into
         security.sudo.extraRules = [

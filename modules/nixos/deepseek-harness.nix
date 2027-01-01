@@ -1,4 +1,4 @@
-# DeepSeek Harness web UI as a system service, behind nginx with basic auth.
+# DeepSeek Harness web UI as a system service, with an optional nginx proxy.
 # dsh listens on loopback only; nginx keeps the browser-facing Host header,
 # which dsh must trust via trustedHosts.
 _: {
@@ -70,7 +70,7 @@ _: {
         };
 
         nginx = {
-          enable = lib.mkEnableOption "nginx reverse proxy with basic auth in front of dsh";
+          enable = lib.mkEnableOption "nginx reverse proxy in front of dsh";
 
           serverName = lib.mkOption {
             type = lib.types.str;
@@ -78,8 +78,9 @@ _: {
           };
 
           basicAuthFile = lib.mkOption {
-            type = lib.types.path;
-            description = "htpasswd file readable by nginx";
+            type = lib.types.nullOr lib.types.path;
+            default = null;
+            description = "Optional htpasswd file readable by nginx. When unset, dsh handles authentication itself.";
           };
         };
       };
